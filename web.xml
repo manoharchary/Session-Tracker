@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee
+                             http://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
+         version="4.0">
+
+    <display-name>Session Tracker — Cookies, URL Rewriting, HttpSession</display-name>
+    <description>
+        Java Servlet demo illustrating three session tracking mechanisms:
+        1) Cookies   2) URL Rewriting   3) HttpSession
+    </description>
+
+    <!-- ═══════════════════════════════════════════════════════
+         Default Welcome Page
+    ════════════════════════════════════════════════════════════ -->
+    <welcome-file-list>
+        <welcome-file>index.html</welcome-file>
+    </welcome-file-list>
+
+    <!-- ═══════════════════════════════════════════════════════
+         Global Session Configuration
+         (Applies to HttpSession only; Cookies/URL handled in code)
+    ════════════════════════════════════════════════════════════ -->
+    <session-config>
+        <!-- Session timeout in minutes -->
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <!-- Name of the session cookie -->
+            <name>JSESSIONID</name>
+            <!-- Prevent JS from reading the session cookie (XSS protection) -->
+            <http-only>true</http-only>
+        </cookie-config>
+        <!-- Allow URL rewriting as fallback when cookies are disabled -->
+        <tracking-mode>COOKIE</tracking-mode>
+        <tracking-mode>URL</tracking-mode>
+    </session-config>
+
+    <!-- ═══════════════════════════════════════════════════════
+         1.  CookieServlet
+         Mechanism: Client-side cookies (cart_history, visit_count, first_visit)
+    ════════════════════════════════════════════════════════════ -->
+    <servlet>
+        <servlet-name>CookieServlet</servlet-name>
+        <servlet-class>CookieServlet</servlet-class>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>CookieServlet</servlet-name>
+        <url-pattern>/cookie</url-pattern>
+    </servlet-mapping>
+
+    <!-- ═══════════════════════════════════════════════════════
+         2.  URLRewriteServlet
+         Mechanism: URL query-string carries entire session state
+    ════════════════════════════════════════════════════════════ -->
+    <servlet>
+        <servlet-name>URLRewriteServlet</servlet-name>
+        <servlet-class>URLRewriteServlet</servlet-class>
+        <load-on-startup>2</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>URLRewriteServlet</servlet-name>
+        <url-pattern>/urlrewrite</url-pattern>
+    </servlet-mapping>
+
+    <!-- ═══════════════════════════════════════════════════════
+         3.  SessionServlet
+         Mechanism: Server-side HttpSession (JSESSIONID cookie)
+    ════════════════════════════════════════════════════════════ -->
+    <servlet>
+        <servlet-name>SessionServlet</servlet-name>
+        <servlet-class>SessionServlet</servlet-class>
+        <load-on-startup>3</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>SessionServlet</servlet-name>
+        <url-pattern>/session</url-pattern>
+    </servlet-mapping>
+
+    <!-- ═══════════════════════════════════════════════════════
+         Error Pages
+    ════════════════════════════════════════════════════════════ -->
+    <error-page>
+        <error-code>404</error-code>
+        <location>/index.html</location>
+    </error-page>
+
+</web-app>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Tracking Demo | Cookies · URL Rewriting · HttpSession</title>
+    <meta name="description" content="Interactive demo of Java Servlet session tracking mechanisms: Cookies, URL Rewriting, and HttpSession for maintaining transactional history.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #0f1117;
+            --surface:   #1a1d27;
+            --border:    #2a2d3e;
+            --accent1:   #6c63ff;
+            --accent2:   #22d3ee;
+            --accent3:   #f59e0b;
+            --text:      #e2e8f0;
+            --muted:     #94a3b8;
+            --danger:    #ef4444;
+            --success:   #10b981;
+            --radius:    14px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 2rem 1rem 4rem;
+        }
+
+        /* ── Header ── */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        header h1 {
+            font-size: 2.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent1), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: .5rem;
+        }
+        header p {
+            color: var(--muted);
+            font-size: .95rem;
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(108,99,255,.15);
+            border: 1px solid rgba(108,99,255,.4);
+            color: var(--accent1);
+            font-size: .72rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            letter-spacing: .5px;
+            margin-bottom: 1rem;
+        }
+
+        /* ── Grid ── */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 1.6rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.8rem;
+            transition: transform .25s, box-shadow .25s, border-color .25s;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent1), #9f7aea); }
+        .card:nth-child(2)::before { background: linear-gradient(90deg, var(--accent2), #0ea5e9); }
+        .card:nth-child(3)::before { background: linear-gradient(90deg, var(--accent3), #f97316); }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0,0,0,.45);
+            border-color: rgba(108,99,255,.35);
+        }
+
+        .card-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .card:nth-child(1) .card-icon { background: rgba(108,99,255,.15); }
+        .card:nth-child(2) .card-icon { background: rgba(34,211,238,.12); }
+        .card:nth-child(3) .card-icon { background: rgba(245,158,11,.12); }
+
+        .card h2 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: .4rem;
+        }
+        .card .desc {
+            color: var(--muted);
+            font-size: .83rem;
+            line-height: 1.6;
+            margin-bottom: 1.4rem;
+        }
+
+        /* ── Action Buttons ── */
+        .actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .55rem 1.1rem;
+            border-radius: 8px;
+            font-size: .85rem;
+            font-weight: 500;
+            text-decoration: none;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all .2s;
+        }
+        .btn-primary {
+            background: var(--accent1);
+            color: #fff;
+        }
+        .btn-primary:hover { background: #574fd6; transform: translateY(-1px); }
+
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border);
+            color: var(--muted);
+        }
+        .btn-outline:hover { border-color: var(--accent1); color: var(--text); }
+
+        .btn-cyan   { background: var(--accent2); color: #0f1117; }
+        .btn-cyan:hover { background: #06b6d4; transform: translateY(-1px); }
+
+        .btn-amber  { background: var(--accent3); color: #0f1117; }
+        .btn-amber:hover { background: #d97706; transform: translateY(-1px); }
+
+        /* ── Info Footer ── */
+        .info-box {
+            max-width: 1100px;
+            margin: 2.5rem auto 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.4rem 1.8rem;
+        }
+        .info-box h3 { font-size: .95rem; font-weight: 600; margin-bottom: .8rem; color: var(--accent2); }
+        .info-box ul { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem; }
+        .info-box li {
+            background: rgba(255,255,255,.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: .4rem .9rem;
+            font-size: .8rem;
+            color: var(--muted);
+        }
+        .info-box li strong { color: var(--text); }
+
+        /* ── Clear Links ── */
+        .clear-link {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            color: var(--danger);
+            font-size: .78rem;
+            text-decoration: none;
+            margin-top: .6rem;
+            opacity: .75;
+            transition: opacity .2s;
+        }
+        .clear-link:hover { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="badge">Java Servlet · Session Tracking</div>
+        <h1>Session Tracking Demo</h1>
+        <p>Explore three classic mechanisms for maintaining <strong>transactional history</strong> across HTTP requests — Cookies, URL Rewriting, and HttpSession.</p>
+    </header>
+
+    <div class="grid">
+
+        <!-- ── Cookie Card ── -->
+        <div class="card" id="cookie-card">
+            <div class="card-icon">🍪</div>
+            <h2>Cookies</h2>
+            <p class="desc">
+                Small key-value pairs stored in the <strong>client's browser</strong>. Sent automatically with every request via the <code>Cookie</code> HTTP header. Persists across browser sessions based on <em>Max-Age</em>.
+            </p>
+            <div class="actions">
+                <a class="btn btn-primary" href="cookie?item=Book&action=add" id="cookie-add-book">➕ Add Book</a>
+                <a class="btn btn-primary" href="cookie?item=Pen&action=add" id="cookie-add-pen">➕ Add Pen</a>
+                <a class="btn btn-primary" href="cookie?item=Laptop&action=add" id="cookie-add-laptop">➕ Add Laptop</a>
+            </div>
+            <br>
+            <div class="actions">
+                <a class="btn btn-outline" href="cookie?action=view" id="cookie-view">📋 View History</a>
+                <a class="clear-link" href="cookie?action=clear" id="cookie-clear">🗑 Clear Cookies</a>
+            </div>
+        </div>
+
+        <!-- ── URL Rewriting Card ── -->
+        <div class="card" id="url-card">
+            <div class="card-icon">🔗</div>
+            <h2>URL Rewriting</h2>
+            <p class="desc">
+                Session state is embedded directly in the <strong>URL query string</strong>. No client-side storage needed — works even when cookies are disabled. History accumulates in the link itself.
+            </p>
+            <div class="actions">
+                <a class="btn btn-cyan" href="urlrewrite?item=Book" id="url-start-book">🚀 Start with Book</a>
+                <a class="btn btn-cyan" href="urlrewrite?item=Pen"  id="url-start-pen">🚀 Start with Pen</a>
+            </div>
+        </div>
+
+        <!-- ── HttpSession Card ── -->
+        <div class="card" id="session-card">
+            <div class="card-icon">🔐</div>
+            <h2>HttpSession</h2>
+            <p class="desc">
+                Server-side session object identified by a <strong>JSESSIONID cookie</strong>. Data is stored securely on the server; only the session ID travels to the client. Supports timeout management.
+            </p>
+            <div class="actions">
+                <a class="btn btn-amber" href="session?item=Book&action=add" id="session-add-book">➕ Add Book</a>
+                <a class="btn btn-amber" href="session?item=Pen&action=add" id="session-add-pen">➕ Add Pen</a>
+                <a class="btn btn-amber" href="session?item=Laptop&action=add" id="session-add-laptop">➕ Add Laptop</a>
+            </div>
+            <br>
+            <div class="actions">
+                <a class="btn btn-outline" href="session?action=view" id="session-view">📋 View History</a>
+                <a class="clear-link" href="session?action=invalidate" id="session-clear">🗑 Invalidate Session</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="info-box">
+        <h3>🔍 Quick Comparison</h3>
+        <ul>
+            <li><strong>Cookies</strong> — Client-side · Browser persisted · ~4 KB limit</li>
+            <li><strong>URL Rewriting</strong> — Stateless · Works without cookies · Visible in URL</li>
+            <li><strong>HttpSession</strong> — Server-side · Secure · Supports complex objects</li>
+        </ul>
+    </div>
+
+</body>
+</html>
